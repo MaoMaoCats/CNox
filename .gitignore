@@ -1,0 +1,14 @@
+/target/
+/data/
+/artifacts/
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.jks
+*.keystore
+.gradle/
+local.properties
+/platforms/android/app/build/
+/platforms/android/app/src/main/jniLibs/

@@ -1,0 +1,31 @@
+[package]
+name = "cnox-server"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+axum.workspace = true
+clap.workspace = true
+cnox-protocol.workspace = true
+cnox-storage.workspace = true
+hex.workspace = true
+qrcode.workspace = true
+rand.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+subtle.workspace = true
+tokio.workspace = true
+toml.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+url.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+cnox-sdk.workspace = true
+futures-util.workspace = true
+tempfile.workspace = true
+tokio-tungstenite.workspace = true

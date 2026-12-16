@@ -1,0 +1,16 @@
+[package]
+name = "cnox-android"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+anyhow.workspace = true
+cnox-client-core.workspace = true
+cnox-protocol.workspace = true
+jni = "0.21"
+serde_json.workspace = true
+tokio.workspace = true

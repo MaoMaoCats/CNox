@@ -1,0 +1,1437 @@
+openapi: 3.1.0
+info:
+  title: CNox API
+  version: 0.1.0-alpha
+servers:
+- url: https://cnox.example.com
+paths:
+  /health:
+    get:
+      summary: Liveness
+      security: []
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /ready:
+    get:
+      summary: Readiness
+      security: []
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/v1/info:
+    get:
+      summary: Server identity and supported protocol versions
+      security: []
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/v1/devices/register:
+    post:
+      summary: Register a device
+      security: []
+      responses:
+        '201':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegisteredDevice'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeviceRegistration'
+  /api/v1/devices/{id}:
+    get:
+      summary: Read device and memberships
+      security:
+      - DeviceBearer: []
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+      - in: query
+        name: after
+        schema:
+          type: string
+    patch:
+      summary: Rename device or rotate credential
+      security:
+      - DeviceBearer: []
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DevicePatch'
+    delete:
+      summary: Delete device registration
+      security:
+      - DeviceBearer: []
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+  /api/v1/pools:
+    post:
+      summary: Create a pool
+      security:
+      - ServiceBearer: []
+      responses:
+        '201':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Pool'
+    get:
+      summary: List tenant pools
+      security:
+      - ServiceBearer: []
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+      - in: query
+        name: after
+        schema:
+          type: string
+  /api/v1/pools/{id}:
+    get:
+      summary: Read a pool
+      security:
+      - ServiceBearer: []
+      - DeviceBearer: []
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+    patch:
+      summary: Update a pool
+      security:
+      - ServiceBearer: []
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PoolPatch'
+    delete:
+      summary: Delete a pool
+      security:
+      - ServiceBearer: []
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+  /api/v1/pools/{id}/invites:
+    post:
+      summary: Create an invitation and QR
+      security:
+      - ServiceBearer: []
+      responses:
+        '201':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteOptions'
+  /api/v1/pools/{id}/invites/{invite_id}:
+    delete:
+      summary: Revoke an invitation
+      security:
+      - ServiceBearer: []
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      - in: path
+        name: invite_id
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+  /api/v1/pools/preview:
+    post:
+      summary: Review pool invitation
+      security:
+      - DeviceBearer: []
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteCode'
+  /api/v1/pools/join:
+    post:
+      summary: Accept pool invitation
+      security:
+      - DeviceBearer: []
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteCode'
+  /api/v1/pools/{id}/leave:
+    post:
+      summary: Leave a pool
+      security:
+      - DeviceBearer: []
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+  /api/v1/pools/{id}/devices:
+    get:
+      summary: List subscribed devices
+      security:
+      - ServiceBearer: []
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+      - in: query
+        name: after
+        schema:
+          type: string
+  /api/v1/pools/{id}/devices/{device_id}:
+    delete:
+      summary: Force device removal from pool
+      security:
+      - ServiceBearer: []
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      - in: path
+        name: device_id
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Disconnection'
+  /api/v1/notifications:
+    post:
+      summary: Send a notification
+      security:
+      - ServiceBearer: []
+      responses:
+        '202':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Accepted'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Notification'
+  /api/v1/notifications/{id}:
+    get:
+      summary: Read a notification
+      security:
+      - ServiceBearer: []
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+    patch:
+      summary: Update notification text or priority
+      security:
+      - ServiceBearer: []
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificationPatch'
+    delete:
+      summary: Revoke a notification
+      security:
+      - ServiceBearer: []
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+  /api/v1/notifications/{id}/delivery:
+    get:
+      summary: List delivery statuses
+      security:
+      - ServiceBearer: []
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+      - in: query
+        name: after
+        schema:
+          type: string
+  /api/v1/management/services:
+    post:
+      summary: Register a management service
+      security:
+      - ServiceBearer: []
+      responses:
+        '201':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ManagementService'
+    get:
+      summary: List management services
+      security:
+      - ServiceBearer: []
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+      - in: query
+        name: after
+        schema:
+          type: string
+  /api/v1/management/services/{id}:
+    get:
+      summary: Read management service
+      security:
+      - ServiceBearer: []
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+    patch:
+      summary: Update service description or name
+      security:
+      - ServiceBearer: []
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ManagementPatch'
+    delete:
+      summary: Delete management service
+      security:
+      - ServiceBearer: []
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+  /api/v1/management/services/{id}/enroll:
+    post:
+      summary: Issue enrollment invitation
+      security:
+      - ServiceBearer: []
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteOptions'
+  /api/v1/management/preview:
+    post:
+      summary: Review enrollment invitation
+      security:
+      - DeviceBearer: []
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteCode'
+  /api/v1/management/enroll:
+    post:
+      summary: Accept enrollment invitation
+      security:
+      - DeviceBearer: []
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteCode'
+  /api/v1/management/services/{id}/devices:
+    get:
+      summary: List managed devices
+      security:
+      - ServiceBearer: []
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+      - in: query
+        name: after
+        schema:
+          type: string
+  /api/v1/management/services/{id}/devices/{device_id}/config:
+    get:
+      summary: Read management configuration
+      security:
+      - ServiceBearer: []
+      - DeviceBearer: []
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      - in: path
+        name: device_id
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+    put:
+      summary: Update managed memberships
+      security:
+      - ServiceBearer: []
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      - in: path
+        name: device_id
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Config'
+  /api/v1/management/services/{id}/devices/{device_id}:
+    delete:
+      summary: Revoke management enrollment
+      security:
+      - ServiceBearer: []
+      - DeviceBearer: []
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        default:
+          description: Request failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      - in: path
+        name: device_id
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+components:
+  securitySchemes:
+    ServiceBearer:
+      type: http
+      scheme: bearer
+      description: Use the appropriate pools, notifications, or management scope.
+    DeviceBearer:
+      type: http
+      scheme: bearer
+      description: Use the credential returned at device registration.
+  schemas:
+    Error:
+      type: object
+      properties:
+        ok:
+          const: false
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            request_id:
+              type: string
+          required:
+          - code
+          - message
+          - request_id
+      required:
+      - ok
+      - error
+    Success:
+      type: object
+      properties:
+        ok:
+          const: true
+      required:
+      - ok
+    InviteOptions:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+          default: true
+        expires_in:
+          type: integer
+          minimum: 1
+          maximum: 604800
+        max_uses:
+          type: integer
+          minimum: 1
+          maximum: 10000
+    InviteCode:
+      type: object
+      properties:
+        invite:
+          type: string
+          maxLength: 128
+      required:
+      - invite
+    Pool:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 128
+        description:
+          type: string
+          maxLength: 2048
+        platforms:
+          type: array
+          items:
+            type: string
+            enum:
+            - android
+            - linux
+            - windows
+        invite:
+          $ref: '#/components/schemas/InviteOptions'
+      required:
+      - name
+    PoolPatch:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 128
+        description:
+          type: string
+          maxLength: 2048
+        platforms:
+          type: array
+          items:
+            type: string
+            enum:
+            - android
+            - linux
+            - windows
+    DeviceRegistration:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 128
+        platform:
+          type: string
+          enum:
+          - android
+          - linux
+          - windows
+        os_version:
+          type: string
+          maxLength: 128
+        version:
+          type: string
+          maxLength: 32
+        capabilities:
+          type: array
+          items:
+            type: string
+            maxLength: 64
+      required:
+      - name
+      - platform
+    DevicePatch:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 128
+        rotate_credential:
+          type: boolean
+    RegisteredDevice:
+      type: object
+      properties:
+        ok:
+          const: true
+        device_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        credential:
+          type: string
+      required:
+      - ok
+      - device_id
+      - credential
+    Button:
+      oneOf:
+      - type: object
+        properties:
+          type:
+            type: string
+            enum:
+            - link
+          id:
+            type: string
+            maxLength: 64
+          text:
+            type: string
+            maxLength: 128
+          url:
+            type: string
+            format: uri
+        required:
+        - type
+        - id
+        - text
+        - url
+      - type: object
+        properties:
+          type:
+            type: string
+            enum:
+            - callback
+          id:
+            type: string
+            maxLength: 64
+          text:
+            type: string
+            maxLength: 128
+          callback_id:
+            type: string
+            maxLength: 128
+          data: {}
+        required:
+        - type
+        - id
+        - text
+        - callback_id
+      - type: object
+        properties:
+          type:
+            type: string
+            enum:
+            - view_text
+          id:
+            type: string
+            maxLength: 64
+          text:
+            type: string
+            maxLength: 128
+          content:
+            type: string
+            maxLength: 8192
+        required:
+        - type
+        - id
+        - text
+        - content
+    Targets:
+      oneOf:
+      - type: object
+        properties:
+          type:
+            type: string
+            enum:
+            - all
+        required:
+        - type
+      - type: object
+        properties:
+          type:
+            type: string
+            enum:
+            - devices
+          device_ids:
+            type: array
+            items:
+              type: string
+              minLength: 1
+              maxLength: 128
+        required:
+        - type
+        - device_ids
+      - type: object
+        properties:
+          type:
+            type: string
+            enum:
+            - platform
+          platform:
+            type: string
+            enum:
+            - android
+            - linux
+            - windows
+        required:
+        - type
+        - platform
+    Notification:
+      type: object
+      properties:
+        pool_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        pool_ids:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 128
+          maxItems: 16
+        title:
+          type: string
+          maxLength: 256
+        description:
+          type: string
+          maxLength: 8192
+        priority:
+          type: string
+          enum:
+          - low
+          - normal
+          - high
+          - critical
+        targets:
+          $ref: '#/components/schemas/Targets'
+        buttons:
+          type: array
+          items:
+            $ref: '#/components/schemas/Button'
+          maxItems: 4
+        ttl_seconds:
+          type: integer
+          minimum: 1
+          maximum: 2592000
+        metadata: {}
+        icon:
+          type: string
+          format: uri
+        image:
+          type: string
+          format: uri
+        grouping_key:
+          type: string
+          maxLength: 128
+        deduplication_key:
+          type: string
+          maxLength: 128
+        silent:
+          type: boolean
+        sound:
+          type: boolean
+        vibration:
+          type: boolean
+      required:
+      - title
+    NotificationPatch:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 256
+        description:
+          type: string
+          maxLength: 8192
+        priority:
+          type: string
+          enum:
+          - low
+          - normal
+          - high
+          - critical
+    Accepted:
+      type: object
+      properties:
+        ok:
+          const: true
+        notification_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+        status:
+          const: accepted
+        target_count:
+          type: integer
+          minimum: 0
+      required:
+      - ok
+      - notification_id
+      - status
+      - target_count
+    Disconnection:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 1024
+        ban:
+          type: boolean
+    ManagementService:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 128
+        description:
+          type: string
+          maxLength: 2048
+        permissions:
+          type: array
+          items:
+            type: string
+            enum:
+            - devices.list
+            - pools.assign
+            - pools.remove
+            - notifications.send
+            - config.sync
+      required:
+      - name
+      - permissions
+    ManagementPatch:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 128
+        description:
+          type: string
+          maxLength: 2048
+    Config:
+      type: object
+      properties:
+        config_version:
+          type: integer
+          minimum: 1
+        pools:
+          type: array
+          items:
+            type: object
+            properties:
+              pool_id:
+                type: string
+                minLength: 1
+                maxLength: 128
+            required:
+            - pool_id
+          maxItems: 100
+        groups:
+          type: array
+          items:
+            type: string
+            maxLength: 128
+          maxItems: 32
+      required:
+      - config_version
+      - pools

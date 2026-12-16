@@ -1,0 +1,14 @@
+.git
+.github
+target
+data
+artifacts
+.env*
+**/.gradle
+**/app/build
+**/jniLibs
+**/*.key
+**/*.pem
+**/*.jks
+**/*.keystore
+**/*.pfx

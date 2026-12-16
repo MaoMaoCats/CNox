@@ -1,0 +1,17 @@
+[package]
+name = "cnox-windows"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+cnox-protocol.workspace = true
+cnox-client-core = { workspace = true, features = ["desktop"] }
+tokio.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+sha2.workspace = true
+hex.workspace = true
+winrt-toast-reborn = "0.3"
+windows-sys = { version = "0.61", features = ["Win32_Foundation","Win32_UI_Shell","Win32_UI_WindowsAndMessaging","Win32_System_Com"] }

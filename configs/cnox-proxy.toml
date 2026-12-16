@@ -1,0 +1,7 @@
+bind = "0.0.0.0:8080"
+public_url = "https://cnox.example.com"
+data_dir = "/data"
+allow_insecure_local_development = false
+max_connections = 1024
+heartbeat_seconds = 180
+heartbeat_timeout_seconds = 45

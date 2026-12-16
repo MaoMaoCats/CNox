@@ -1,0 +1,20 @@
+[Unit]
+Description=CNox server
+After=network.target
+
+[Service]
+Type=simple
+User=cnox
+Group=cnox
+StateDirectory=cnox
+StateDirectoryMode=0700
+ExecStart=/usr/local/bin/cnox-server serve --config /etc/cnox/cnox.toml
+Restart=on-failure
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+Environment=RUST_LOG=info
+
+[Install]
+WantedBy=multi-user.target

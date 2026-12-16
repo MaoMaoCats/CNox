@@ -1,0 +1,7 @@
+bind = "127.0.0.1:8080"
+public_url = "http://127.0.0.1:8080"
+data_dir = "./data"
+allow_insecure_local_development = true
+max_connections = 1024
+heartbeat_seconds = 180
+heartbeat_timeout_seconds = 45

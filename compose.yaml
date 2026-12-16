@@ -1,0 +1,34 @@
+services:
+  cnox:
+    build: .
+    environment:
+      CNOX_TRUST_PRIVATE_PROXY_NETWORK: "1"
+      RUST_LOG: info
+    volumes:
+      - cnox-data:/data
+      - ./configs/cnox-proxy.toml:/etc/cnox/cnox.toml:ro,Z
+    networks: [backend]
+    restart: unless-stopped
+  caddy:
+    image: caddy:2-alpine
+    environment:
+      CNOX_DOMAIN: ${CNOX_DOMAIN:?Set CNOX_DOMAIN in .env}
+    volumes:
+      - ./configs/Caddyfile:/etc/caddy/Caddyfile:ro,Z
+      - caddy-data:/data
+      - caddy-config:/config
+    ports:
+      - "80:80"
+      - "443:443"
+    networks: [frontend, backend]
+    restart: unless-stopped
+
+networks:
+  frontend:
+  backend:
+    internal: true
+
+volumes:
+  cnox-data:
+  caddy-data:
+  caddy-config:

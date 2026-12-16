@@ -1,0 +1,15 @@
+[package]
+name = "cnox-linux"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+cnox-protocol.workspace = true
+cnox-client-core = { workspace = true, features = ["desktop"] }
+tokio.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+futures-util.workspace = true
+zbus = { version = "6", default-features = false, features = ["tokio", "proxy"] }

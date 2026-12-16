@@ -1,0 +1,3 @@
+{$CNOX_DOMAIN} {
+    reverse_proxy cnox:8080
+}
