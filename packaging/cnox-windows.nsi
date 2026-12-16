@@ -1,12 +1,18 @@
 Unicode True
 Name "CNox"
-OutFile "../artifacts/windows/CNox-Setup.exe"
+!ifndef CNOX_BINARY
+    !define CNOX_BINARY "../target/release/cnox-windows.exe"
+!endif
+!ifndef CNOX_INSTALLER
+    !define CNOX_INSTALLER "../artifacts/windows/CNox-Setup.exe"
+!endif
+OutFile "${CNOX_INSTALLER}"
 InstallDir "$LOCALAPPDATA\CNox\Programs"
 RequestExecutionLevel user
 
 Section "CNox"
     SetOutPath "$INSTDIR"
-    File "../target/release/cnox-windows.exe"
+    File /oname=cnox-windows.exe "${CNOX_BINARY}"
     WriteUninstaller "$INSTDIR\Uninstall.exe"
     CreateDirectory "$SMPROGRAMS\CNox"
     CreateShortcut "$SMPROGRAMS\CNox\CNox Receiver.lnk" "$INSTDIR\cnox-windows.exe" "listen"

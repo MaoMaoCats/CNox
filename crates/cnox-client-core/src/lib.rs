@@ -619,3 +619,97 @@ async fn connect(sdk: &Cnox) -> Result<(Socket, u64)> {
 
 #[cfg(feature = "desktop")]
 pub mod desktop;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[derive(Default)]
+    struct Desktop {
+        shown: Vec<String>,
+        removed: Vec<String>,
+    }
+
+    impl Native for Desktop {
+        async fn show(&mut self, notice: &Notice) -> Result<()> {
+            self.shown.push(notice.notification_id.clone());
+            Ok(())
+        }
+        async fn remove(&mut self, id: &str) -> Result<()> {
+            self.removed.push(id.to_owned());
+            Ok(())
+        }
+        async fn open_url(&mut self, _: &str) -> Result<()> {
+            Ok(())
+        }
+        async fn view_text(&mut self, _: &str) -> Result<()> {
+            Ok(())
+        }
+        fn status(&mut self, _: &str) {}
+    }
+
+    #[tokio::test]
+    async fn persisted_watermark_blocks_redisplay_after_revocation() -> Result<()> {
+        let directory = tempfile::tempdir()?;
+        let mut client = Client::open(directory.path(), true)?;
+        let mut desktop = Desktop::default();
+        let deliver = Envelope::new(
+            "notification.deliver",
+            json!({
+                "notification_id":"ntf_a","pool_id":"pool_a","created_at":now(),"expires_at":now()+60,
+                "content":{"title":"Example","description":"","buttons":[],"silent":false}
+            }),
+        );
+        client.apply(7, deliver.clone(), &mut desktop).await?;
+        assert_eq!(client.history().len(), 1);
+        client
+            .apply(
+                8,
+                Envelope::new("notification.revoke", json!({"notification_id":"ntf_a"})),
+                &mut desktop,
+            )
+            .await?;
+        assert!(client.history().is_empty());
+        drop(client);
+
+        let mut client = Client::open(directory.path(), true)?;
+        client.apply(7, deliver, &mut desktop).await?;
+        assert!(client.history().is_empty());
+        assert_eq!(desktop.shown, ["ntf_a"]);
+        assert_eq!(desktop.removed, ["ntf_a"]);
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn managed_configuration_merges_pool_deltas() -> Result<()> {
+        let directory = tempfile::tempdir()?;
+        let mut client = Client::open(directory.path(), true)?;
+        let mut desktop = Desktop::default();
+        client.apply(1,Envelope::new("config.sync",json!({
+            "service_id":"svc_a","config_version":1,"added":[{"pool_id":"pool_a","name":"First"}],"removed":[],"groups":["ops"]
+        })),&mut desktop).await?;
+        client.apply(2,Envelope::new("config.sync",json!({
+            "service_id":"svc_a","config_version":2,"added":[{"pool_id":"pool_b","name":"Second"}],"removed":[],"groups":["ops"]
+        })),&mut desktop).await?;
+        assert_eq!(
+            client.local.managed["svc_a"]["pools"]
+                .as_object()
+                .unwrap()
+                .len(),
+            2
+        );
+        client
+            .apply(
+                3,
+                Envelope::new("pool.disconnected", json!({"pool_id":"pool_a"})),
+                &mut desktop,
+            )
+            .await?;
+        assert!(client.local.managed["svc_a"]["pools"]["pool_a"].is_null());
+        assert_eq!(
+            client.local.managed["svc_a"]["pools"]["pool_b"]["name"],
+            "Second"
+        );
+        Ok(())
+    }
+}

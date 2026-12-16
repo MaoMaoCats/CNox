@@ -25,6 +25,8 @@ jobs:
       - run: cargo test --workspace --locked
       - if: runner.os == 'Linux'
         run: |
+          sudo apt-get update
+          sudo apt-get install --yes rpm
           cargo build --release --locked -p cnox-server -p cnox-cli -p cnox-linux
           ./scripts/package-linux.sh
           cp target/release/cnox-{server,linux} target/release/cnoxctl artifacts/linux/
@@ -35,7 +37,9 @@ jobs:
           New-Item -ItemType Directory -Force artifacts/windows
           Copy-Item target/release/cnox-server.exe,target/release/cnoxctl.exe,target/release/cnox-windows.exe artifacts/windows
           choco install nsis -y --no-progress
-          & "${env:ProgramFiles(x86)}\NSIS\makensis.exe" packaging/cnox-windows.nsi
+          $binary = (Resolve-Path artifacts/windows/cnox-windows.exe).Path
+          $installer = Join-Path (Resolve-Path artifacts/windows).Path CNox-Setup.exe
+          & "${env:ProgramFiles(x86)}\NSIS\makensis.exe" "/DCNOX_BINARY=$binary" "/DCNOX_INSTALLER=$installer" packaging/cnox-windows.nsi
       - uses: actions/upload-artifact@v4
         with:
           name: cnox-${{ matrix.os }}
@@ -60,7 +64,26 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.10.2
-      - run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018"
+      - name: Provision the Android SDK
+        shell: bash
+        run: |
+          sdk="$RUNNER_TEMP/cnox-android-sdk"
+          tools="$RUNNER_TEMP/cnox-android-tools"
+          mkdir -p "$sdk/cmdline-tools" "$tools"
+          curl --fail --silent --show-error --location --retry 3 \
+            https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip \
+            --output "$tools/cli.zip"
+          printf '%s  %s\n' 2d2d50857e4eb553af5a6dc3ad507a17adf43d115264b1afc116f95c92e5e258 "$tools/cli.zip" | sha256sum --check
+          unzip -q "$tools/cli.zip" -d "$tools"
+          mv "$tools/cmdline-tools" "$sdk/cmdline-tools/12.0"
+          sdkmanager="$sdk/cmdline-tools/12.0/bin/sdkmanager"
+          (set +o pipefail; yes | "$sdkmanager" --sdk_root="$sdk" --licenses >/dev/null)
+          "$sdkmanager" --sdk_root="$sdk" "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018"
+          {
+            printf 'ANDROID_HOME=%s\n' "$sdk"
+            printf 'ANDROID_SDK_ROOT=%s\n' "$sdk"
+            printf 'ANDROID_NDK_HOME=%s/ndk/27.2.12479018\n' "$sdk"
+          } >> "$GITHUB_ENV"
       - run: rustup target add aarch64-linux-android x86_64-linux-android
       - run: ./scripts/build-android.sh
       - uses: actions/upload-artifact@v4
