@@ -62,7 +62,7 @@ enum Command {
     Listen,
 }
 
-fn read_qr(image: &PathBuf) -> Result<String> {
+pub fn read_qr(image: &std::path::Path) -> Result<String> {
     let image = image::ImageReader::open(image)?
         .with_guessed_format()?
         .decode()?
@@ -89,13 +89,7 @@ impl Desktop {
         create_native: impl FnOnce(mpsc::Sender<UserEvent>, &std::path::Path) -> F,
     ) -> Result<()> {
         let args = Self::parse();
-        let directory = args
-            .data_dir
-            .or_else(|| {
-                directories::ProjectDirs::from("org", "CNox", "CNox")
-                    .map(|project| project.data_local_dir().to_owned())
-            })
-            .context("Choose a client data directory")?;
+        let directory = args.data_dir.map_or_else(default_directory, Ok)?;
         let mut client = Client::open(&directory, args.insecure_local)?;
         match args.command {
             Command::Register { server, name } => {
@@ -172,4 +166,10 @@ impl Desktop {
         }
         Ok(())
     }
+}
+
+pub fn default_directory() -> Result<PathBuf> {
+    directories::ProjectDirs::from("org", "CNox", "CNox")
+        .map(|project| project.data_local_dir().to_owned())
+        .context("Choose a client data directory")
 }

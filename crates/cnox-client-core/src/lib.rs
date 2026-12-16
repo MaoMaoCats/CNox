@@ -1,5 +1,5 @@
 use anyhow::{Context, Result, bail, ensure};
-use cnox_protocol::{Button, Envelope, Platform, VERSION};
+use cnox_protocol::{Button, Envelope, Platform, Priority, VERSION};
 use cnox_sdk::{Cnox, HttpMethod, Socket, resource};
 use cnox_storage::Store;
 use futures_util::{SinkExt, StreamExt};
@@ -48,6 +48,8 @@ pub struct Content {
     pub description: String,
     pub buttons: Vec<Button>,
     pub silent: bool,
+    #[serde(default)]
+    pub priority: Priority,
 }
 
 pub enum UserEvent {
@@ -65,6 +67,7 @@ pub trait Native {
     async fn open_url(&mut self, url: &str) -> Result<()>;
     async fn view_text(&mut self, text: &str) -> Result<()>;
     fn status(&mut self, status: &str);
+    fn history_changed(&mut self, _: &Client) {}
 }
 
 pub struct Client {
@@ -184,14 +187,39 @@ impl Client {
     }
 
     pub async fn profile(&self) -> Result<Value> {
-        self.sdk()?
-            .request(
-                HttpMethod::GET,
-                &resource("devices", &self.local.device_id, &[]),
-                None,
-                None,
-            )
-            .await
+        let sdk = self.sdk()?;
+        let path = resource("devices", &self.local.device_id, &[]);
+        let mut result = sdk
+            .request(HttpMethod::GET, &format!("{path}?limit=100"), None, None)
+            .await?;
+        let mut cursor = result["next"].as_str().map(str::to_owned);
+        while let Some(previous) = cursor {
+            let query = url::form_urlencoded::Serializer::new(String::new())
+                .append_pair("limit", "100")
+                .append_pair("after", &previous)
+                .finish();
+            let page = sdk
+                .request(HttpMethod::GET, &format!("{path}?{query}"), None, None)
+                .await?;
+            let next = page["next"].as_str().map(str::to_owned);
+            ensure!(
+                next.as_ref().is_none_or(|next| next > &previous),
+                "Invalid membership cursor"
+            );
+            let memberships = result["pools"]
+                .as_array_mut()
+                .context("Missing pool list")?;
+            memberships.extend(
+                page["pools"]
+                    .as_array()
+                    .context("Missing pool list")?
+                    .iter()
+                    .cloned(),
+            );
+            cursor = next;
+        }
+        result["next"] = Value::Null;
+        Ok(result)
     }
 
     pub async fn rename(&self, name: &str) -> Result<Value> {
@@ -254,6 +282,10 @@ impl Client {
         notices
     }
 
+    pub fn is_muted(&self, pool: &str) -> bool {
+        self.local.muted.contains(pool)
+    }
+
     pub fn mute(&mut self, pool: &str, mute: bool) -> Result<()> {
         if mute {
             self.local.muted.insert(pool.to_owned());
@@ -300,7 +332,21 @@ impl Client {
                 _ => native.status("Offline"),
             }
             let jitter = rand::rng().random_range(0..=delay * 250);
-            tokio::time::sleep(Duration::from_millis(delay * 750 + jitter)).await;
+            let wait = tokio::time::sleep(Duration::from_millis(delay * 750 + jitter));
+            tokio::pin!(wait);
+            let mut actions_open = true;
+            loop {
+                tokio::select! {
+                    _ = &mut wait => break,
+                    action = actions.recv(), if actions_open => match action {
+                        Some(action) => match self.prepare_action(action,native).await {
+                            Ok(_) => native.history_changed(self),
+                            Err(error) => native.status(&format!("Offline ({error})")),
+                        },
+                        None => actions_open = false,
+                    },
+                }
+            }
             delay = (delay * 2).min(120);
         }
     }
@@ -336,11 +382,13 @@ impl Client {
                             ensure!(event.v == VERSION,"Unsupported protocol");
                             if let Some(seq) = event.seq.filter(|_| event.op != "result") {
                                 self.apply(seq,event,native).await?;
+                                native.history_changed(self);
                                 let mut ack = Envelope::new("event.ack",Value::Null);
                                 ack.seq = Some(seq);
                                 send(socket,&ack).await?;
                             } else if event.op == "result" && event.data["request_op"] == "notification.action" {
                                 self.callback_receipt(&event.data)?;
+                                native.history_changed(self);
                             }
                         }
                         Message::Ping(_) => { socket.flush().await?; }
@@ -350,7 +398,19 @@ impl Client {
                 }
                 action = actions.recv(), if actions_open => {
                     match action {
-                        Some(action) => self.action(action,socket,native).await?,
+                        Some(action) => {
+                            match self.prepare_action(action,native).await {
+                                Ok(Some((notification,callback))) => {
+                                    native.history_changed(self);
+                                    send(socket,&Envelope::new("notification.read",json!({"notification_id":notification}))).await?;
+                                    if let Some(button) = callback {
+                                        send(socket,&callback_request(&notification,&button)).await?;
+                                    }
+                                }
+                                Ok(None) => {}
+                                Err(error) => native.status(&format!("Connected ({error})")),
+                            }
+                        }
                         None => actions_open = false,
                     }
                 }
@@ -474,12 +534,11 @@ impl Client {
         Ok(())
     }
 
-    async fn action(
+    async fn prepare_action(
         &mut self,
         action: UserEvent,
-        socket: &mut Socket,
         native: &mut impl Native,
-    ) -> Result<()> {
+    ) -> Result<Option<(String, Option<String>)>> {
         let (notification_id, button_id) = match action {
             UserEvent::Read(id) => (id, None),
             UserEvent::Action {
@@ -491,6 +550,7 @@ impl Client {
             .local
             .history
             .values()
+            .filter(|notice| notice.expires_at > now())
             .flat_map(|notice| notice.actions.values())
             .filter(|state| state["status"] == "queued")
             .count();
@@ -498,9 +558,9 @@ impl Client {
             .local
             .history
             .get_mut(&notification_id)
-            .filter(|notice| notice.expires_at > now())
+            .filter(|notice| button_id.is_none() || notice.expires_at > now())
         else {
-            return Ok(());
+            return Ok(None);
         };
         let mut callback = None;
         if let Some(button_id) = button_id {
@@ -510,7 +570,7 @@ impl Client {
                 .iter()
                 .find(|button| button.id() == button_id)
             else {
-                return Ok(());
+                return Ok(None);
             };
             match button {
                 Button::Link { url, .. } if cnox_protocol::web_url(url) => {
@@ -520,34 +580,29 @@ impl Client {
                 Button::Callback { id, .. } => {
                     callback = Some(id.clone());
                 }
-                _ => return Ok(()),
+                _ => return Ok(None),
             }
         }
-        notice.read = true;
         if let Some(button) = &callback {
             if notice.actions.contains_key(button) {
-                return Ok(());
+                return Ok(None);
             }
-            if queued >= 32 {
-                bail!("Too many pending actions");
-            }
+            ensure!(queued < 32, "Too many pending actions");
             notice
                 .actions
                 .insert(button.clone(), json!({"status":"queued"}));
         }
-        self.store.save(&self.local)?;
-        send(
-            socket,
-            &Envelope::new(
-                "notification.read",
-                json!({"notification_id":notification_id}),
-            ),
-        )
-        .await?;
-        if let Some(button_id) = callback {
-            send(socket, &callback_request(&notification_id, &button_id)).await?;
+        let was_read = notice.read;
+        notice.read = true;
+        if let Err(error) = self.store.save(&self.local) {
+            let notice = self.local.history.get_mut(&notification_id).unwrap();
+            notice.read = was_read;
+            if let Some(button) = &callback {
+                notice.actions.remove(button);
+            }
+            return Err(error);
         }
-        Ok(())
+        Ok(Some((notification_id, callback)))
     }
 
     fn callback_receipt(&mut self, receipt: &Value) -> Result<()> {

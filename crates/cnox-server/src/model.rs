@@ -2,7 +2,7 @@ use cnox_protocol::{Envelope, NotificationInput, Platform};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
-#[derive(Clone, Default, Serialize, Deserialize)]
+#[derive(Clone, Default, Serialize, Deserialize, PartialEq)]
 pub struct Data {
     pub keys: BTreeMap<String, Key>,
     pub devices: BTreeMap<String, Device>,
@@ -12,15 +12,17 @@ pub struct Data {
     pub callbacks: BTreeMap<String, Callback>,
     pub services: BTreeMap<String, Service>,
     pub sequence: u64,
+    #[serde(default)]
+    pub revision: u64,
 }
 
-#[derive(Clone, Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize, PartialEq)]
 pub struct Key {
     pub owner: String,
     pub scopes: BTreeSet<String>,
 }
 
-#[derive(Clone, Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize, PartialEq)]
 pub struct Device {
     pub name: String,
     pub platform: Platform,
@@ -34,7 +36,7 @@ pub struct Device {
     pub queue: BTreeMap<u64, Envelope>,
 }
 
-#[derive(Clone, Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize, PartialEq)]
 pub struct Pool {
     pub owner: String,
     pub name: String,
@@ -44,20 +46,20 @@ pub struct Pool {
     pub bans: BTreeSet<String>,
 }
 
-#[derive(Clone, Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize, PartialEq)]
 pub struct Membership {
     pub joined_at: u64,
     pub managed_by: Option<String>,
 }
 
-#[derive(Clone, Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize, PartialEq)]
 pub struct Invite {
     pub pool_id: String,
     pub expires_at: u64,
     pub remaining: u32,
 }
 
-#[derive(Clone, Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize, PartialEq)]
 pub struct Notification {
     pub owner: String,
     pub input: NotificationInput,
@@ -69,7 +71,7 @@ pub struct Notification {
     pub fingerprint: String,
 }
 
-#[derive(Clone, Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize, PartialEq)]
 pub struct Delivery {
     pub pool_id: String,
     pub delivered: bool,
@@ -77,7 +79,7 @@ pub struct Delivery {
     pub removed: bool,
 }
 
-#[derive(Clone, Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize, PartialEq)]
 pub struct Callback {
     pub owner: String,
     pub device_id: String,
@@ -86,7 +88,7 @@ pub struct Callback {
     pub finished: bool,
 }
 
-#[derive(Clone, Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize, PartialEq)]
 pub struct Service {
     pub owner: String,
     pub name: String,
@@ -96,7 +98,7 @@ pub struct Service {
     pub invites: BTreeMap<String, (u64, u32)>,
 }
 
-#[derive(Clone, Default, Serialize, Deserialize)]
+#[derive(Clone, Default, Serialize, Deserialize, PartialEq)]
 pub struct ManagedConfig {
     pub version: u64,
     pub acknowledged: u64,

@@ -5,7 +5,7 @@ use url::Url;
 pub const VERSION: u8 = 1;
 pub const MAX_MESSAGE: usize = 64 * 1024;
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Envelope {
     pub v: u8,
@@ -45,7 +45,7 @@ pub enum Priority {
     Critical,
 }
 
-#[derive(Clone, Debug, Deserialize, Serialize)]
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Button {
     Link {
@@ -127,7 +127,7 @@ pub fn server_url(value: &str, insecure: bool) -> Option<Url> {
         .then_some(url)
 }
 
-#[derive(Clone, Debug, Default, Deserialize, Serialize)]
+#[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Targets {
     #[default]
@@ -140,7 +140,7 @@ pub enum Targets {
     },
 }
 
-#[derive(Clone, Debug, Deserialize, Serialize)]
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct NotificationInput {
     #[serde(default)]

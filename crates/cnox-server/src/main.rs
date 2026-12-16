@@ -1,4 +1,5 @@
 mod api;
+mod durable;
 mod model;
 mod socket;
 
@@ -14,6 +15,7 @@ use axum::{
 use clap::{Parser, Subcommand};
 use cnox_protocol::{Envelope, MAX_MESSAGE};
 use cnox_storage::Store;
+use durable::DurableStore;
 use model::{Data, Key};
 use rand::Rng;
 use serde::Deserialize;
@@ -112,7 +114,7 @@ impl Default for Config {
 
 struct Inner {
     data: RwLock<Data>,
-    store: Store,
+    store: DurableStore,
     writer: Arc<Semaphore>,
     requests: Arc<Semaphore>,
     changed: watch::Sender<u64>,
@@ -222,7 +224,15 @@ impl Inner {
             let _permit = permit;
             let mut next = app.data.read().unwrap().clone();
             let result = operation(&mut next)?;
-            app.store.save(&next).map_err(storage_error)?;
+            {
+                let previous = app.data.read().unwrap();
+                app.store
+                    .commit(&previous, &mut next)
+                    .map_err(storage_error)?;
+                if next.revision == previous.revision {
+                    return Ok(result);
+                }
+            }
             *app.data.write().unwrap() = next;
             app.changed
                 .send_modify(|revision| *revision = revision.wrapping_add(1));
@@ -316,8 +326,7 @@ async fn run(config: Config) -> Result<()> {
         "invalid connection configuration"
     );
     let listener = tokio::net::TcpListener::bind(config.bind).await?;
-    let store = Store::open(&config.data_dir)?;
-    let data = store.load()?;
+    let (store, data) = DurableStore::open(&config.data_dir, false)?;
     let state = Arc::new(Inner {
         data: RwLock::new(data),
         store,
@@ -398,19 +407,17 @@ async fn main() -> Result<()> {
                     )),
                 "invalid scope"
             );
-            let store = Store::open(data_dir)?;
-            let mut data: Data = store.load()?;
+            let (store, mut data) = DurableStore::open(data_dir, false)?;
             let key_id = id("key");
             let key = format!("{key_id}.{}", secret());
             data.keys
                 .insert(format!("{key_id}.{}", hash(&key)), Key { owner, scopes });
-            store.save(&data)?;
+            store.checkpoint(&data)?;
             println!("{}", json!({"key_id":key_id,"api_key":key}));
             Ok(())
         }
         Command::KeyRevoke { data_dir, key_id } => {
-            let store = Store::open(data_dir)?;
-            let mut data: Data = store.load()?;
+            let (store, mut data) = DurableStore::open(data_dir, false)?;
             ensure!(
                 key_id.starts_with("key_") && key_id.len() == 36,
                 "invalid key ID"
@@ -419,31 +426,28 @@ async fn main() -> Result<()> {
             data.keys
                 .retain(|key, _| !key.starts_with(&format!("{key_id}.")));
             ensure!(before != data.keys.len(), "key not found");
-            store.save(&data)
+            store.checkpoint(&data)
         }
         Command::Backup {
             data_dir,
             destination,
         } => {
-            let source = Store::open(data_dir)?;
-            let data: Data = source.load_required()?;
+            let (_, data) = DurableStore::open(data_dir, true)?;
             Store::open(destination)?.initialize(&data)?;
             Ok(())
         }
         Command::Restore { backup, data_dir } => {
-            let source = Store::open(backup)?;
-            let data: Data = source.load_required()?;
+            let (_, data) = DurableStore::open(backup, true)?;
             Store::open(data_dir)?.initialize(&data)?;
             Ok(())
         }
         Command::Compact { data_dir } => {
-            let store = Store::open(data_dir)?;
-            let mut data: Data = store.load_required()?;
+            let (store, mut data) = DurableStore::open(data_dir, true)?;
             data.prune();
-            store.save(&data)
+            store.checkpoint(&data)
         }
         Command::Verify { data_dir } => {
-            let _: Data = Store::open(data_dir)?.load_required()?;
+            let _ = DurableStore::open(data_dir, true)?;
             println!("Snapshot verified");
             Ok(())
         }

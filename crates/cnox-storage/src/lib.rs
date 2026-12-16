@@ -73,16 +73,28 @@ impl Store {
         Ok(serde_json::from_slice(payload)?)
     }
 
-    pub fn save<T: Serialize>(&self, state: &T) -> Result<()> {
+    pub fn encode<T: Serialize>(state: &T) -> Result<Vec<u8>> {
         let payload = serde_json::to_vec(state)?;
+        ensure!(
+            payload.len() as u64 + SCHEMA.len() as u64 + 32 <= LIMIT,
+            "storage limit reached"
+        );
+        Ok(payload)
+    }
+
+    pub fn save<T: Serialize>(&self, state: &T) -> Result<()> {
+        self.save_encoded(&Self::encode(state)?)
+    }
+
+    pub fn save_encoded(&self, payload: &[u8]) -> Result<()> {
         ensure!(
             payload.len() as u64 + SCHEMA.len() as u64 + 32 <= LIMIT,
             "storage limit reached"
         );
         let mut temporary = tempfile::NamedTempFile::new_in(&self.directory)?;
         temporary.write_all(SCHEMA)?;
-        temporary.write_all(&Sha256::digest(&payload))?;
-        temporary.write_all(&payload)?;
+        temporary.write_all(&Sha256::digest(payload))?;
+        temporary.write_all(payload)?;
         temporary.as_file().sync_all()?;
         #[cfg(unix)]
         let directory = File::open(&self.directory)?;
@@ -119,3 +131,6 @@ mod tests {
         Ok(())
     }
 }
+
+mod journal;
+pub use journal::Journal;

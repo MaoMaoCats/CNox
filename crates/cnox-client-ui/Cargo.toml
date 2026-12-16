@@ -1,0 +1,13 @@
+[package]
+name = "cnox-client-ui"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+cnox-client-core = { workspace = true, features = ["desktop"] }
+cnox-protocol.workspace = true
+eframe = { version = "0.38.1", default-features = false, features = ["glow", "default_fonts", "clipboard", "wayland", "x11", "accesskit"] }
+serde_json.workspace = true
+tokio.workspace = true

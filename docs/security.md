@@ -16,8 +16,10 @@ The self-hosting operator controls CNox, the reverse proxy, the data volume and 
 
 ## Residual risk
 
-This alpha has no independent security review. Rate buckets are shared, so abuse can cause legitimate requests to receive 429. A trusted reverse proxy can add per-source limits and stronger tenant quotas. The server uses whole-snapshot writes with a global size cap. Size-bounded data can still cause expensive fan-out or frequent writes. Use restrictive filesystem permissions for existing volumes and backups, and keep the backend unreachable from untrusted networks. Android and desktop storage do not yet use platform secret stores. Audit coverage is partial.
+This alpha has no independent security review. Rate buckets are shared, so abuse can cause legitimate requests to receive 429. A trusted reverse proxy can add per-source limits and stronger tenant quotas. The server journals mutations and applies global capacity limits to snapshot and journal storage. Size-bounded data can still cause expensive fan-out or frequent writes. Use restrictive filesystem permissions for existing volumes and backups, and keep the backend unreachable from untrusted networks. Android and desktop storage do not yet use platform secret stores. Audit coverage is partial.
 
 Revocation cancels available native notifications and removes client-stored content when the device synchronizes. Users may have already read or copied content. Linux native removal and action routing depend on the running notification session and its capabilities.
 
 For the transport and REST guidance used here, see the [OWASP REST Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html).
+
+The desktop accessibility stack currently pulls three packages marked unmaintained by RustSec. The audit reported no vulnerability errors. See [RUSTSEC-2026-0370](https://rustsec.org/advisories/RUSTSEC-2026-0370.html), [RUSTSEC-2026-0371](https://rustsec.org/advisories/RUSTSEC-2026-0371.html), and [RUSTSEC-2026-0372](https://rustsec.org/advisories/RUSTSEC-2026-0372.html).

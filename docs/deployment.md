@@ -18,7 +18,7 @@ For a host binary behind an existing HTTPS proxy, bind CNox to loopback, configu
 
 ## Storage operations
 
-Use these commands with the server stopped. Protect backups as you protect the live data directory. Snapshots contain notification content and credential digests.
+Use these commands with the server stopped. Protect backups as you protect the live data directory. Snapshots and journals can contain notification content and credential digests. The backup command includes committed journal state in the destination snapshot.
 
 ```sh
 cnox-server verify --data-dir /var/lib/cnox

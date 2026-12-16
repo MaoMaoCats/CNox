@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=CNox
+Comment=Manage notification pools and device alerts
+Exec=cnox-linux
+Type=Application
+Terminal=false
+Categories=Network;

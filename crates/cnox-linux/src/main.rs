@@ -2,8 +2,20 @@
 mod linux;
 
 #[cfg(target_os = "linux")]
-#[tokio::main]
-async fn main() -> anyhow::Result<()> {
+fn main() -> anyhow::Result<()> {
+    if std::env::args_os().len() == 1 {
+        return cnox_client_ui::launch(cnox_protocol::Platform::Linux, |sender| {
+            linux::Desktop::new(sender)
+        });
+    }
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()?
+        .block_on(run_command())
+}
+
+#[cfg(target_os = "linux")]
+async fn run_command() -> anyhow::Result<()> {
     cnox_client_core::desktop::Desktop::run(cnox_protocol::Platform::Linux, |sender, _| {
         linux::Desktop::new(sender)
     })

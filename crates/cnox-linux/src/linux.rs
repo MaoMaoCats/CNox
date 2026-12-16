@@ -135,10 +135,13 @@ impl Native for Desktop {
     }
 
     async fn open_url(&mut self, url: &str) -> Result<()> {
-        Command::new("xdg-open")
+        let mut child = Command::new("xdg-open")
             .arg(url)
             .spawn()
             .context("Could not open default browser")?;
+        std::thread::spawn(move || {
+            let _ = child.wait();
+        });
         Ok(())
     }
 

@@ -13,3 +13,6 @@ tokio.workspace = true
 [target.'cfg(target_os = "linux")'.dependencies]
 futures-util.workspace = true
 zbus = { version = "6", default-features = false, features = ["tokio", "proxy"] }
+
+[dependencies.cnox-client-ui]
+path = "../cnox-client-ui"

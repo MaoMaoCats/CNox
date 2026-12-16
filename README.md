@@ -31,7 +31,7 @@ target/debug/cnox-linux --insecure-local join
 target/debug/cnox-linux --insecure-local listen
 ```
 
-Enter the invitation ID when prompted and review the provider and permissions before accepting. On Windows use `cnox-windows.exe` in place of `cnox-linux`. Desktop clients support importing PNG and JPEG invitation images with `join --qr-image FILE`. Device registration and subscription commands require exclusive access to the client data directory, so stop the listener before changing settings.
+Enter the invitation ID when prompted and review the provider and permissions before accepting. On Windows use `cnox-windows.exe` in place of `cnox-linux`. Start either desktop executable without arguments to open the graphical client. For this loopback example, set `CNOX_INSECURE_LOCAL=1` in the graphical client's environment. Desktop invitation import accepts PNG and JPEG. The GUI and standalone listener share the device data directory. Close the GUI before starting a standalone listener, or stop the listener before opening the GUI.
 
 ## Send an alert
 
@@ -50,7 +50,7 @@ HTTP 202 acknowledges a durable queue transaction. Use the delivery endpoint to 
 ## Install clients
 
 - **Linux**. Use the x86-64 or ARM64 binary or the package from a matching CI run. The desktop session needs a Freedesktop notification daemon. Link buttons use `xdg-open`. Selectable text dialogs use `zenity`. An optional [systemd user unit](packaging/cnox-client.service) starts the receiver with a supported graphical session.
-- **Windows**. Use the standalone executable or the per-user installer from a Windows CI run. Run `cnox-windows.exe register https://YOUR-SERVER "Windows desktop"`, then `join` and `listen`. The listener registers the per-user toast application identity when it starts.
+- **Windows**. Use the standalone executable or the per-user installer from a Windows CI run. Open the CNox executable to register and join a pool, or use the `register`, `join` and `listen` commands. The listener registers the per-user toast application identity when it starts.
 - **Android**. Install the debug APK for testing or sign a release APK for distribution. Open CNox, allow notifications, register against an HTTPS origin, and start background delivery. See [Android builds and operation](docs/android.md).
 
 ## Development

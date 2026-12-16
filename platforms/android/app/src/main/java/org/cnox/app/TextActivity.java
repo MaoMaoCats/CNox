@@ -7,6 +7,7 @@ import android.widget.TextView;
 
 public final class TextActivity extends Activity {
     @Override public void onCreate(Bundle state) {
+        Appearance.apply(this);
         super.onCreate(state);
         TextView text = new TextView(this);
         text.setPadding(24, 24, 24, 24);

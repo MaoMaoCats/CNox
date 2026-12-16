@@ -27,6 +27,7 @@ public final class MainActivity extends Activity {
     private EditText invitation;
 
     @Override public void onCreate(Bundle state) {
+        Appearance.apply(this);
         super.onCreate(state);
         render();
         acceptLink(getIntent());
@@ -84,6 +85,10 @@ public final class MainActivity extends Activity {
             status.setText("Background delivery stopped.");
         });
         button("Battery optimization settings", this::batterySettings);
+        button(Appearance.isDark(this) ? "Use light theme" : "Use dark theme", () -> {
+            Appearance.toggle(this);
+            recreate();
+        });
         button("Device and pools", () -> call("profile", new JSONObject(), result -> display("Device and pools", result.toString())));
         button("Recent notifications", () -> call("history", new JSONObject(), result -> display("Recent notifications", result.toString())));
     }
