@@ -478,10 +478,11 @@ impl eframe::App for Window {
                             .as_str()
                             .unwrap_or("This device");
                         ui.heading(name);
+                        let pool_count = state.profile["pools"].as_array().map_or(0, Vec::len);
+                        let pool_label = if pool_count == 1 { "pool" } else { "pools" };
                         ui.label(format!(
-                            "{}  ·  {} pools",
-                            platform(self.platform),
-                            state.profile["pools"].as_array().map_or(0, Vec::len)
+                            "{}  ·  {pool_count} {pool_label}",
+                            platform(self.platform)
                         ));
                         ui.horizontal_wrapped(|ui| {
                             ui.selectable_value(&mut self.tab, Tab::Activity, "Activity");

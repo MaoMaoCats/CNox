@@ -19,3 +19,5 @@ CNox 0.1.0-alpha has an operational single-node core. The workspace's original s
 - Cross-built the Windows executables and installer. The Windows client parsed commands under Wine. Native Windows toast behavior needs a Windows desktop test.
 - Started the server container in isolation and received a successful readiness response. Local artifacts include an x86-64 image archive, Linux DEB and RPM packages, Windows executables and installer, and the Android debug APK, unsigned release APK and AAB.
 - Verified snapshot backup, restore, compaction and restore-overwrite protection.
+- Opened the Linux desktop window in an isolated X11 session and verified that a delivered notification appeared in Activity and in persisted history.
+- Verified TLS certificate validation, HTTPS REST requests, and WSS authentication, delivery and acknowledgement through Caddy.

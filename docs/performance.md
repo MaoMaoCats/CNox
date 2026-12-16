@@ -17,4 +17,8 @@ Measured December 17, 2026 on Fedora 45 and an Intel Core i5-13400F. TCP_NODELAY
 |---:|---:|---:|---:|---:|
 | 100 | 0.237 ms | 0.390 ms | 0.418 ms | 0.426 ms |
 
-The measurement excludes TLS and operating-system notification presentation. CPU, RAM, Android battery usage, wakeups, idle network traffic and 10,000-device capacity are unmeasured.
+The measurement excludes TLS and operating-system notification presentation. Android battery usage, wakeups, idle network traffic and 10,000-device capacity are unmeasured.
+
+## Linux idle receiver
+
+On the same Fedora 45 host, the standalone Linux receiver stayed connected for a 45.01-second sample with a five-second server heartbeat. Process accounting recorded zero CPU ticks and RSS stayed at 10.75 MiB across ten samples. The test used a single loopback WS connection and excludes the graphical window, TLS and longer-duration background effects.
